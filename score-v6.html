@@ -1,0 +1,438 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>時刻自省 | 每小時評分系統</title>
+    <style>
+        :root {
+            --primary-color: #4a90e2;
+            --bg-color: #f4f7f6;
+            --card-bg: #ffffff;
+            --text-color: #333;
+            --border-radius: 12px;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+            background-color: var(--bg-color);
+            color: var(--text-color);
+            margin: 0;
+            padding: 20px;
+            line-height: 1.6;
+        }
+
+        .container {
+            max-width: 800px;
+            margin: 0 auto;
+        }
+
+        h1, h2 {
+            text-align: center;
+            color: #2c3e50;
+        }
+
+        /* 導航切換 */
+        .tabs {
+            display: flex;
+            justify-content: center;
+            margin-bottom: 20px;
+            background: #e0e0e0;
+            padding: 5px;
+            border-radius: 30px;
+        }
+
+        .tab-btn {
+            flex: 1;
+            padding: 10px;
+            border: none;
+            background: transparent;
+            cursor: pointer;
+            font-size: 16px;
+            border-radius: 25px;
+            transition: all 0.3s;
+        }
+
+        .tab-btn.active {
+            background-color: var(--primary-color);
+            color: white;
+            box-shadow: 0 2px 5px rgba(0,0,0,0.2);
+        }
+
+        .view-section {
+            display: none;
+            animation: fadeIn 0.3s;
+        }
+
+        .view-section.active {
+            display: block;
+        }
+
+        /* 輸入卡片區 */
+        .card {
+            background: var(--card-bg);
+            padding: 20px;
+            border-radius: var(--border-radius);
+            box-shadow: 0 4px 6px rgba(0,0,0,0.05);
+            margin-bottom: 20px;
+        }
+
+        .input-group {
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+            margin-bottom: 20px;
+        }
+
+        label {
+            font-weight: bold;
+        }
+
+        /* 確保輸入框樣式一致 */
+        input[type="date"], input[type="number"] {
+            padding: 12px;
+            border: 1px solid #ddd;
+            border-radius: 8px;
+            font-size: 16px;
+            width: 100%;
+            box-sizing: border-box;
+            -webkit-appearance: none;
+            appearance: none;
+        }
+
+        button.save-btn {
+            background-color: var(--primary-color);
+            color: white;
+            border: none;
+            padding: 15px;
+            font-size: 18px;
+            border-radius: 8px;
+            cursor: pointer;
+            width: 100%;
+            font-weight: bold;
+        }
+
+        button.save-btn:active {
+            transform: scale(0.98);
+        }
+
+        /* 表格樣式 */
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 10px;
+        }
+
+        th, td {
+            text-align: left;
+            padding: 12px;
+            border-bottom: 1px solid #eee;
+        }
+
+        th {
+            background-color: #f8f9fa;
+        }
+
+        /* 分數顏色指示 */
+        .score-high { color: #27ae60; font-weight: bold; }
+        .score-med { color: #f39c12; font-weight: bold; }
+        .score-low { color: #c0392b; font-weight: bold; }
+
+        /* 統計區塊 */
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+            gap: 15px;
+            margin-top: 20px;
+        }
+
+        .stat-box {
+            background: #fff;
+            padding: 15px;
+            border-radius: 8px;
+            text-align: center;
+            border: 1px solid #eee;
+        }
+
+        .stat-number {
+            font-size: 24px;
+            font-weight: bold;
+            color: var(--primary-color);
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; }
+            to { opacity: 1; }
+        }
+
+        /* 手機版優化 */
+        @media (max-width: 600px) {
+            body { padding: 10px; }
+            .container { width: 100%; }
+        }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <h1>⏳ 時刻自省系統</h1>
+    
+    <div class="tabs">
+        <button class="tab-btn active" onclick="switchTab('daily')">今日打分</button>
+        <button class="tab-btn" onclick="switchTab('stats')">統計數據</button>
+    </div>
+
+    <div id="daily" class="view-section active">
+        
+        <div class="card">
+            <h2>📝 記錄當下</h2>
+            <div class="input-group">
+                <div>
+                    <label>日期：</label>
+                    <input type="date" id="dateInput">
+                </div>
+                <div>
+                    <label>時間（小時 0~23）：</label>
+                    <input type="number" id="hourInput" min="0" max="23" placeholder="請輸入 0~23 之間的整數">
+                </div>
+                <div>
+                    <label>分數 (0-100)：</label>
+                    <input type="number" id="scoreInput" min="0" max="100" placeholder="0=虛度, 100=充實">
+                </div>
+                <button class="save-btn" onclick="saveScore()">💾 儲存分數</button>
+            </div>
+        </div>
+
+        <div class="card">
+            <h2>📅 今日記錄</h2>
+            <div id="dailyAverage" style="margin-bottom:10px; font-weight:bold; text-align:right;"></div>
+            <table>
+                <thead>
+                    <tr>
+                        <th>時間</th>
+                        <th>分數</th>
+                        <th>狀態</th>
+                    </tr>
+                </thead>
+                <tbody id="dailyList">
+                    </tbody>
+            </table>
+        </div>
+    </div>
+
+    <div id="stats" class="view-section">
+        <div class="card">
+            <h2>📊 統計概覽</h2>
+            
+            <h3>本週 (最近7天)</h3>
+            <div class="stats-grid">
+                <div class="stat-box">
+                    <div>平均分數</div>
+                    <div class="stat-number" id="weeklyAvg">--</div>
+                </div>
+                <div class="stat-box">
+                    <div>總記錄時數</div>
+                    <div class="stat-number" id="weeklyCount">0</div>
+                </div>
+            </div>
+
+            <h3 style="margin-top: 30px;">本月 (當前月份)</h3>
+            <div class="stats-grid">
+                <div class="stat-box">
+                    <div>平均分數</div>
+                    <div class="stat-number" id="monthlyAvg">--</div>
+                </div>
+                <div class="stat-box">
+                    <div>總記錄時數</div>
+                    <div class="stat-number" id="monthlyCount">0</div>
+                </div>
+            </div>
+        </div>
+        
+        <div class="card" style="text-align: center; color: #888; font-size: 0.9em;">
+            <p>💡 資料儲存於您的瀏覽器中。<br>切換設備或清除快取將會遺失資料。</p>
+            <button onclick="clearAllData()" style="background:#e74c3c; color:white; border:none; padding:5px 10px; border-radius:4px; margin-top:10px;">⚠️ 清除所有資料</button>
+        </div>
+    </div>
+
+</div>
+
+<script>
+    // 初始化變數
+    const dbKey = 'productivity_scores';
+    const dateInput = document.getElementById('dateInput');
+    const hourInput = document.getElementById('hourInput'); 
+    
+    // --- 輔助函數 ---
+    function getCurrentDateString() {
+        // 獲取當前日期，並格式化為 YYYY-MM-DD
+        return new Date().toISOString().split('T')[0];
+    }
+    
+    function initializeInputs() {
+        // 1. 設定日期輸入框為今天
+        dateInput.value = getCurrentDateString();
+
+        // 2. 設定小時輸入框為當前小時
+        hourInput.value = new Date().getHours();
+        
+        // 3. 立即載入當日資料
+        loadDailyView(); 
+    }
+
+    // --- 核心功能函數 ---
+
+    function getStorageData() {
+        const data = localStorage.getItem(dbKey);
+        try {
+            return data ? JSON.parse(data) : [];
+        } catch (e) {
+            console.error("Error parsing storage data:", e);
+            return [];
+        }
+    }
+
+    function saveScore() {
+        const date = dateInput.value;
+        const hour = parseInt(hourInput.value); 
+        const score = parseInt(document.getElementById('scoreInput').value);
+
+        // 驗證輸入的數據和小時數值範圍 (0~23)
+        if (!date || isNaN(score) || score < 0 || score > 100 || isNaN(hour) || hour < 0 || hour > 23) {
+            alert("請輸入有效的日期與分數 (0-100)！時間（小時）必須是 0 到 23 之間的整數。");
+            return;
+        }
+
+        let data = getStorageData();
+
+        // 檢查是否已存在該時段資料，若有則覆蓋，若無則新增
+        const existingIndex = data.findIndex(item => item.date === date && item.hour === hour);
+        
+        if (existingIndex > -1) {
+            data[existingIndex].score = score;
+        } else {
+            data.push({ date, hour, score });
+        }
+
+        // 儲存回 LocalStorage
+        localStorage.setItem(dbKey, JSON.stringify(data));
+        
+        alert("儲存成功！");
+        loadDailyView(); // 刷新顯示
+    }
+
+    function loadDailyView() {
+        const selectedDate = dateInput.value;
+        const data = getStorageData();
+        const dailyList = document.getElementById('dailyList');
+        const dailyAvgDiv = document.getElementById('dailyAverage');
+        
+        dailyList.innerHTML = '';
+        
+        // 過濾出當天資料並按小時排序
+        const todaysData = data.filter(item => item.date === selectedDate).sort((a, b) => a.hour - b.hour);
+
+        if (todaysData.length === 0) {
+            dailyList.innerHTML = '<tr><td colspan="3" style="text-align:center;">今日尚無記錄，開始努力吧！💪</td></tr>';
+            dailyAvgDiv.innerText = '';
+            return;
+        }
+
+        let totalScore = 0;
+        
+        todaysData.forEach(item => {
+            totalScore += item.score;
+            let row = document.createElement('tr');
+            let statusClass = item.score >= 80 ? 'score-high' : (item.score >= 50 ? 'score-med' : 'score-low');
+            let statusText = item.score >= 80 ? '充實' : (item.score >= 50 ? '普通' : '虛度');
+
+            row.innerHTML = `
+                <td>${item.hour.toString().padStart(2, '0')}:00</td>
+                <td class="${statusClass}">${item.score}</td>
+                <td>${statusText}</td>
+            `;
+            dailyList.appendChild(row);
+        });
+
+        const avg = (totalScore / todaysData.length).toFixed(1);
+        dailyAvgDiv.innerHTML = `今日平均：<span style="color:var(--primary-color); font-size:1.2em;">${avg}</span> 分`;
+    }
+
+    // 監聽日期變更，當使用者查看不同日期時刷新列表
+    dateInput.addEventListener('change', loadDailyView);
+
+
+    function calculateStats() {
+        const data = getStorageData();
+        const now = new Date();
+        
+        // --- 計算本週 (過去7天包含今天) ---
+        const sevenDaysAgo = new Date();
+        sevenDaysAgo.setDate(now.getDate() - 6); 
+        sevenDaysAgo.setHours(0,0,0,0);
+        
+        const weeklyData = data.filter(item => {
+            const itemDate = new Date(item.date);
+            itemDate.setHours(0,0,0,0); // 確保時區不會影響比較
+            // 比較時間戳
+            return itemDate.getTime() >= sevenDaysAgo.getTime() && itemDate.getTime() <= now.getTime();
+        });
+
+        updateStatUI('weekly', weeklyData);
+
+        // --- 計算本月 (當前月份) ---
+        const currentMonthStr = `${now.getFullYear()}-${(now.getMonth()+1).toString().padStart(2,'0')}`;
+        const monthlyData = data.filter(item => item.date.startsWith(currentMonthStr));
+
+        updateStatUI('monthly', monthlyData);
+    }
+
+    function updateStatUI(prefix, dataset) {
+        const avgEl = document.getElementById(`${prefix}Avg`);
+        const countEl = document.getElementById(`${prefix}Count`);
+
+        if (dataset.length === 0) {
+            avgEl.innerText = "--";
+            countEl.innerText = "0";
+        } else {
+            const total = dataset.reduce((sum, item) => sum + item.score, 0);
+            const avg = (total / dataset.length).toFixed(1);
+            avgEl.innerText = avg;
+            countEl.innerText = dataset.length + " 小時";
+        }
+    }
+
+    function switchTab(tabName) {
+        // 切換按鈕樣式
+        document.querySelectorAll('.tab-btn').forEach(btn => btn.classList.remove('active'));
+        
+        // 獲取被點擊的按鈕並加上 active 樣式
+        const clickedButton = document.querySelector(`.tab-btn[onclick="switchTab('${tabName}')"]`);
+        if (clickedButton) {
+            clickedButton.classList.add('active');
+        }
+
+        // 切換內容顯示
+        document.querySelectorAll('.view-section').forEach(view => view.classList.remove('active'));
+        document.getElementById(tabName).classList.add('active');
+
+        // 如果切換到統計頁，重新計算
+        if(tabName === 'stats') {
+            calculateStats();
+        }
+    }
+
+    function clearAllData() {
+        if(confirm("確定要刪除所有歷史記錄嗎？此動作無法復原。")) {
+            localStorage.removeItem(dbKey);
+            alert("資料已清空");
+            location.reload(); 
+        }
+    }
+    
+    // 頁面載入完成時執行初始化
+    document.addEventListener('DOMContentLoaded', initializeInputs);
+</script>
+
+</body>
+</html>
